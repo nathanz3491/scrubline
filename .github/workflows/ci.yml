@@ -56,6 +56,42 @@ jobs:
             END { flush() }
           ' os="$RUNNER_OS" -
 
+  # install.sh is live for everyone as soon as it reaches main, so run it for
+  # real on the platform whose archive and binary name differ.
+  install-windows:
+    name: install.sh (windows, no unzip)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install from Git Bash without unzip
+        shell: bash
+        run: |
+          # The runner may or may not have unzip; take it away if it does.
+          if u=$(command -v unzip); then
+            PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$(dirname "$u")" | paste -sd: -)
+          fi
+          if command -v unzip; then
+            echo "::error::could not take unzip off PATH, so this would not test the fallback"
+            exit 1
+          fi
+          # Read the script from git: the checkout may have CRLF line endings,
+          # which is not what curl would download.
+          out=$(git show HEAD:install.sh | sh 2>&1) || {
+            echo "::error title=install.sh::${out//$'\n'/%0A}"
+            exit 1
+          }
+          echo "$out"
+          ls "$HOME/.local/bin" | grep -x scrubline.exe
+          export PATH="$HOME/.local/bin:$PATH"
+          scrubline version | grep -E '^scrubline [0-9]'
+      - name: Run the installed binary from PowerShell
+        shell: powershell
+        run: |
+          $env:Path = "$HOME\.local\bin;$env:Path"
+          $v = scrubline version
+          if ($LASTEXITCODE -ne 0 -or $v -notmatch '^scrubline [0-9]') { throw "unexpected output: $v" }
+          $v
+
   build:
     name: build ${{ matrix.goos }}/${{ matrix.goarch }}
     runs-on: ubuntu-latest

@@ -36,8 +36,10 @@ detect_platform() {
   fi
   PLATFORM="${os}_${arch}"
   EXT=tar.gz
+  BIN_FILE=$BIN
   if [ "$os" = windows ]; then
     EXT=zip
+    BIN_FILE=$BIN.exe
   fi
 }
 
@@ -82,6 +84,21 @@ verify_checksum() {
   say "  checksum ok"
 }
 
+# Git Bash does not always come with unzip, and its own tar is GNU tar, which
+# cannot read zips. Windows 10 and later ship a tar.exe that can, so call that
+# one by its full path.
+unpack_zip() {
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$1/$2" -d "$1"
+    return
+  fi
+  _uz_tar="$(cygpath -u "${SYSTEMROOT:-C:/Windows}" 2>/dev/null)/System32/tar.exe"
+  [ -x "$_uz_tar" ] || die "this installer needs unzip on PATH, or the tar.exe that comes with Windows 10 and later"
+  # Run it from inside the directory: it is a native program, and relative
+  # names avoid translating Git Bash paths for it.
+  (cd "$1" && "$_uz_tar" -xf "$2")
+}
+
 main() {
   need curl
   need tar
@@ -105,17 +122,17 @@ main() {
   verify_checksum "$tmp/$archive" "$tmp/checksums.txt"
 
   case "$archive" in
-    *.zip) need unzip; unzip -q "$tmp/$archive" -d "$tmp" ;;
+    *.zip) unpack_zip "$tmp" "$archive" || die "could not unpack $archive" ;;
     *) tar -xzf "$tmp/$archive" -C "$tmp" ;;
   esac
-  [ -f "$tmp/$BIN" ] || die "archive did not contain a $BIN binary"
+  [ -f "$tmp/$BIN_FILE" ] || die "archive did not contain $BIN_FILE"
 
   mkdir -p "$INSTALL_DIR"
-  install -m 0755 "$tmp/$BIN" "$INSTALL_DIR/$BIN" 2>/dev/null \
-    || { cp "$tmp/$BIN" "$INSTALL_DIR/$BIN" && chmod 0755 "$INSTALL_DIR/$BIN"; } \
+  install -m 0755 "$tmp/$BIN_FILE" "$INSTALL_DIR/$BIN_FILE" 2>/dev/null \
+    || { cp "$tmp/$BIN_FILE" "$INSTALL_DIR/$BIN_FILE" && chmod 0755 "$INSTALL_DIR/$BIN_FILE"; } \
     || die "could not write to $INSTALL_DIR (set SCRUBLINE_INSTALL_DIR to somewhere writable)"
 
-  say "  installed $INSTALL_DIR/$BIN"
+  say "  installed $INSTALL_DIR/$BIN_FILE"
   case ":$PATH:" in
     *":$INSTALL_DIR:"*) say "run: $BIN --help" ;;
     *) say ""; say "$INSTALL_DIR is not on your PATH. Add it:"; say "  export PATH=\"$INSTALL_DIR:\$PATH\"" ;;

@@ -42,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/nathanz3491/scrubline/main/install.
 ```
 
 A single static binary with no runtime to install first, for macOS and Linux on
-both Intel and ARM, plus Windows on Intel. Or:
+both Intel and ARM, plus Windows on Intel (run the line above in Git Bash). Or:
 
 ```sh
 go install github.com/nathanz3491/scrubline@latest     # if you have Go
