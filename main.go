@@ -55,7 +55,7 @@ func run(args []string) error {
 	case "ui", "browse":
 		return cmdBrowse()
 	case "version", "--version", "-v":
-		fmt.Printf("%s %s\n", meta.Name, meta.Version)
+		fmt.Printf("%s %s\n", meta.Name, meta.DisplayVersion())
 		return nil
 	case "help", "--help", "-h":
 		usage(os.Stdout)
@@ -67,7 +67,7 @@ func run(args []string) error {
 }
 
 func usage(w *os.File) {
-	fmt.Fprintf(w, usageText, meta.Name, meta.Version, meta.TimelineRef, meta.RepoURL)
+	fmt.Fprintf(w, usageText, meta.Name, meta.DisplayVersion(), meta.TimelineRef, meta.RepoURL)
 }
 
 const usageText = "%[1]s %[2]s -- an undo timeline for agent-edited working trees.\n" +
