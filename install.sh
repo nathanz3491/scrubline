@@ -52,6 +52,15 @@ resolve_version() {
     || die "could not reach GitHub to find the latest release"
   VERSION=${location##*/}
   [ -n "$VERSION" ] || die "could not determine the latest version"
+  # A repository with no releases at all redirects /releases/latest to
+  # /releases, so the last segment comes back as "releases" rather than a tag.
+  # Without this check the installer builds .../download/releases/<archive>
+  # and reports a 404, which reads as a broken download rather than a missing
+  # release.
+  case "$VERSION" in
+    v[0-9]*) ;;
+    *) die "no release published yet for $REPO (set SCRUBLINE_VERSION=vX.Y.Z to install a specific tag)" ;;
+  esac
 }
 
 # POSIX sh has no function-local variables, so anything assigned here is global.
