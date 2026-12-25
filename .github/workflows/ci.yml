@@ -20,11 +20,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          # Read the version from go.mod so the two can never drift apart.
-          # Pinning it here is what broke the first release: go.mod required
-          # 1.27.1, this said 1.25, and setup-go sets GOTOOLCHAIN=local when a
-          # version is pinned, so Go refused to upgrade itself and stopped dead
-          # before compiling anything.
+          # Read the version from go.mod so the two can never drift apart. A
+          # pinned version older than go.mod asks for fails the job, because
+          # setup-go sets GOTOOLCHAIN=local and Go cannot upgrade itself.
           go-version-file: go.mod
       - name: Configure git for the test suite
         run: |
@@ -74,11 +72,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          # Read the version from go.mod so the two can never drift apart.
-          # Pinning it here is what broke the first release: go.mod required
-          # 1.27.1, this said 1.25, and setup-go sets GOTOOLCHAIN=local when a
-          # version is pinned, so Go refused to upgrade itself and stopped dead
-          # before compiling anything.
+          # Read the version from go.mod so the two can never drift apart. A
+          # pinned version older than go.mod asks for fails the job, because
+          # setup-go sets GOTOOLCHAIN=local and Go cannot upgrade itself.
           go-version-file: go.mod
       - name: Build
         env:
@@ -98,11 +94,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          # Read the version from go.mod so the two can never drift apart.
-          # Pinning it here is what broke the first release: go.mod required
-          # 1.27.1, this said 1.25, and setup-go sets GOTOOLCHAIN=local when a
-          # version is pinned, so Go refused to upgrade itself and stopped dead
-          # before compiling anything.
+          # Read the version from go.mod so the two can never drift apart. A
+          # pinned version older than go.mod asks for fails the job, because
+          # setup-go sets GOTOOLCHAIN=local and Go cannot upgrade itself.
           go-version-file: go.mod
       - name: Check formatting
         run: |
