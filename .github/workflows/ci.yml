@@ -32,7 +32,31 @@ jobs:
           git config --global user.name CI
           git config --global init.defaultBranch main
       - run: go vet ./...
-      - run: go test ./... -count=1
+      - name: go test
+        id: test
+        shell: bash
+        run: |
+          set -o pipefail
+          go test ./... -count=1 2>&1 | tee "$RUNNER_TEMP/test.log"
+      # Job logs need a login even on a public repository, but annotations do
+      # not, so repeat the failing output as annotations. GitHub keeps ten per
+      # step and truncates long ones, hence the chunking.
+      - name: Annotate test failures
+        if: failure() && steps.test.outcome == 'failure'
+        shell: bash
+        run: |
+          grep -vE '^(ok|\?) ' "$RUNNER_TEMP/test.log" | awk '
+            function flush() {
+              if (buf != "" && n < 10) { printf "::error title=go test (%s)::%s\n", os, buf; n++ }
+              buf = ""
+            }
+            {
+              gsub(/\r/, ""); gsub(/%/, "%25")
+              if (length(buf) + length($0) > 3500) flush()
+              buf = buf $0 "%0A"
+            }
+            END { flush() }
+          ' os="$RUNNER_OS" -
 
   build:
     name: build ${{ matrix.goos }}/${{ matrix.goarch }}
