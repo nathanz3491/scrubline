@@ -388,6 +388,16 @@ func TestRestorePreservesExecutableBitAndSymlinks(t *testing.T) {
 	if err := os.Chmod(filepath.Join(r.dir, "script.sh"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// Windows has no executable bit, so chmod leaves none there. What restore
+	// owes the user is the state at snapshot time, whichever that was.
+	atSnapshot, err := os.Stat(filepath.Join(r.dir, "script.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantExec := atSnapshot.Mode()&0o111 != 0
+	if !wantExec && runtime.GOOS != "windows" {
+		t.Fatalf("precondition: chmod did not set the executable bit, mode = %v", atSnapshot.Mode())
+	}
 	if err := os.Symlink("script.sh", filepath.Join(r.dir, "link")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
@@ -406,8 +416,8 @@ func TestRestorePreservesExecutableBitAndSymlinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode()&0o111 == 0 {
-		t.Fatalf("executable bit lost, mode = %v", info.Mode())
+	if gotExec := info.Mode()&0o111 != 0; gotExec != wantExec {
+		t.Fatalf("executable = %v after restore, want %v (mode %v)", gotExec, wantExec, info.Mode())
 	}
 	li, err := os.Lstat(filepath.Join(r.dir, "link"))
 	if err != nil {

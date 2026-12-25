@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -35,7 +36,10 @@ func Discover(dir string) (*Repo, error) {
 	if err != nil {
 		return nil, ErrNotARepo
 	}
-	return &Repo{Root: root, GitDir: gitDir}, nil
+	// git prints forward slashes on Windows too, while everything built with
+	// filepath.Join comes back with backslashes. Convert here so that comparing
+	// a path against Root works.
+	return &Repo{Root: filepath.FromSlash(root), GitDir: filepath.FromSlash(gitDir)}, nil
 }
 
 // Git runs a git command in the worktree root and returns trimmed stdout.

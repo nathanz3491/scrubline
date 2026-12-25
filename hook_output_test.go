@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -26,6 +27,9 @@ func TestHookOutputIsFreeOfEscapeCodes(t *testing.T) {
 
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "scrubline")
+	if runtime.GOOS == "windows" {
+		bin += ".exe" // Windows only executes files with a known extension
+	}
 	build := exec.Command("go", "build", "-o", bin, ".")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("building: %v\n%s", err, out)
