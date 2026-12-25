@@ -9,7 +9,7 @@
 // It runs from two places. postinstall prefetches the binary when npm allows
 // install scripts to run; npm 11 blocks them by default, so the launcher also
 // calls this on first use when the binary is missing. That second path is the
-// one `npx scrubline` actually takes.
+// one `npx` actually takes.
 //
 // SCRUBLINE_BASE_URL overrides where archives come from, which is how this is
 // tested against a local `goreleaser --snapshot` build.
